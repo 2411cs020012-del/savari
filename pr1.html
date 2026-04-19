@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Bus Route Planner</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    /* ===== Animated background ===== */
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      color: #e3f2fd;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(135deg, #0d47a1, #4a148c, #00695c, #1a237e);
+      background-size: 260% 260%;
+      animation: bgMove 18s ease infinite;
+    }
+    @keyframes bgMove {
+      0%   { background-position: 0% 50%; }
+      50%  { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* ===== Header ===== */
+    header {
+      padding: 22px 16px 26px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    header::before {
+      content: "";
+      position: absolute;
+      width: 280px;
+      height: 280px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(144,202,249,0.35), transparent 70%);
+      top: -120px;
+      right: -80px;
+      filter: blur(2px);
+    }
+    header::after {
+      content: "";
+      position: absolute;
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(248,187,208,0.4), transparent 70%);
+      bottom: -110px;
+      left: -80px;
+      filter: blur(3px);
+    }
+    header h1 {
+      margin: 0 0 6px;
+      font-size: 2.15rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      position: relative;
+      z-index: 1;
+      text-shadow: 0 4px 18px rgba(0,0,0,0.6);
+    }
+    header p {
+      margin: 0;
+      opacity: 0.94;
+      font-size: 0.96rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ===== Main glass container ===== */
+    .page-wrap {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      padding: 18px 12px 34px;
+    }
+    .container {
+      width: 100%;
+      max-width: 1000px;
+      border-radius: 22px;
+      padding: 20px 20px 22px;
+      background: linear-gradient(135deg, rgba(255,255,255,0.14), rgba(255,255,255,0.06));
+      box-shadow:
+        0 22px 60px rgba(0,0,0,0.45),
+        0 0 0 1px rgba(255,255,255,0.18);
+      backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid rgba(255,255,255,0.32);
+      position: relative;
+      overflow: hidden;
+    }
+    .container::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 10% 0%, rgba(144,202,249,0.18), transparent 55%),
+                  radial-gradient(circle at 90% 100%, rgba(206,147,216,0.18), transparent 55%);
+      pointer-events: none;
+    }
+    .container-inner {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ===== Search card with heavy glass/shine ===== */
+    .search-card {
+      background: linear-gradient(135deg, rgba(255,255,255,0.25), rgba(255,255,255,0.05));
+      border-radius: 18px;
+      padding: 18px 18px 16px;
+      box-shadow:
+        0 12px 30px rgba(13,71,161,0.55),
+        0 0 0 1px rgba(255,255,255,0.35);
+      display: grid;
+      grid-template-columns: repeat(auto-fit,minmax(190px,1fr));
+      gap: 14px 16px;
+      align-items: end;
+      position: relative;
+      overflow: hidden;
+    }
+    .search-card::before {
+      content: "";
+      position: absolute;
+      width: 140%;
+      height: 80px;
+      top: -50px;
+      left: -20%;
+      background: linear-gradient(120deg, rgba(255,255,255,0.45), transparent 60%);
+      opacity: 0;
+      transform: translateY(0);
+      pointer-events: none;
+      animation: shine 7s ease-in-out infinite;
+    }
+    @keyframes shine {
+      0%, 70%   { opacity: 0; transform: translateY(0); }
+      75%       { opacity: 1; transform: translateY(80px); }
+      100%      { opacity: 0; transform: translateY(120px); }
+    }
+
+    label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #e3f2fd;
+      display: block;
+      margin-bottom: 4px;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      text-shadow: 0 1px 6px rgba(0,0,0,0.6);
+    }
+
+    input, select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.35);
+      font-size: 0.95rem;
+      outline: none;
+      box-sizing: border-box;
+      color: #e3f2fd;
+      background: radial-gradient(circle at top left, rgba(255,255,255,0.26), rgba(0,0,0,0.45));
+      box-shadow:
+        inset 0 0 0 1px rgba(255,255,255,0.15),
+        0 8px 18px rgba(0,0,0,0.45);
+      transition:
+        border-color 0.18s ease,
+        box-shadow 0.18s ease,
+        transform 0.14s ease,
+        background 0.18s ease;
+    }
+    input::placeholder {
+      color: rgba(227,242,253,0.7);
+    }
+    input:focus, select:focus {
+      border-color: #bbdefb;
+      box-shadow:
+        inset 0 0 0 1px rgba(187,222,251,0.6),
+        0 10px 22px rgba(21,101,192,0.7);
+      transform: translateY(-1px);
+      background: radial-gradient(circle at top left, rgba(255,255,255,0.45), rgba(13,71,161,0.6));
+    }
+
+    /* ===== Glowing primary button ===== */
+    .btn-primary {
+      background: radial-gradient(circle at 20% 0%, #ffea00 0%, #ff9800 25%, #ff5722 60%, #f44336 90%);
+      color: #111;
+      border: none;
+      border-radius: 999px;
+      padding: 11px 16px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.4),
+        0 10px 26px rgba(255,111,0,0.9),
+        0 0 18px rgba(255,235,59,0.9);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      position: relative;
+      overflow: hidden;
+      transition:
+        transform 0.14s ease,
+        box-shadow 0.14s ease,
+        filter 0.14s ease;
+    }
+    .btn-primary span.icon {
+      font-size: 1.1rem;
+    }
+    .btn-primary::before {
+      content: "";
+      position: absolute;
+      width: 40%;
+      height: 160%;
+      background: linear-gradient(120deg, rgba(255,255,255,0.7), transparent 70%);
+      top: -40%;
+      left: -50%;
+      transform: rotate(15deg);
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .btn-primary:hover::before {
+      opacity: 1;
+      transform: translateX(220%) rotate(15deg);
+    }
+    .btn-primary:hover {
+      transform: translateY(-1px) scale(1.02);
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.7),
+        0 14px 32px rgba(255,111,0,1),
+        0 0 26px rgba(255,241,118,1);
+      filter: brightness(1.05);
+    }
+    .btn-primary:active {
+      transform: translateY(0) scale(0.99);
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.6),
+        0 8px 18px rgba(255,111,0,0.8);
+    }
+
+    /* ===== Results section ===== */
+    .results {
+      margin-top: 22px;
+    }
+    .results h2 {
+      margin: 0 0 10px;
+      font-size: 1.3rem;
+      color: #e3f2fd;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.7);
+    }
+    .results h2::before {
+      content: "";
+      width: 5px;
+      height: 20px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #ffeb3b, #ff6f00);
+      display: inline-block;
+      box-shadow: 0 0 12px rgba(255,235,59,0.9);
+    }
+
+    .tip {
+      margin-top: 6px;
+      font-size: 0.8rem;
+      color: #cfd8dc;
+      text-shadow: 0 1px 6px rgba(0,0,0,0.7);
+    }
+
+    .no-results {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(255,248,225,0.9);
+      color: #e65100;
+      font-size: 0.9rem;
+      border: 1px solid #ffe0b2;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.6);
+    }
+
+    /* ===== Route cards (heavy effects) ===== */
+    .route-card {
+      background: radial-gradient(circle at top left, rgba(255,255,255,0.4), rgba(13,71,161,0.8));
+      border-radius: 18px;
+      padding: 14px 14px 10px;
+      box-shadow:
+        0 16px 32px rgba(0,0,0,0.7),
+        0 0 0 1px rgba(227,242,253,0.8);
+      margin-bottom: 16px;
+      border-left: 4px solid #ffeb3b;
+      position: relative;
+      overflow: hidden;
+      transform: translateY(0) scale(1);
+      transition:
+        transform 0.16s ease,
+        box-shadow 0.16s ease,
+        border-color 0.16s ease;
+    }
+    .route-card::before {
+      content: "";
+      position: absolute;
+      width: 220px;
+      height: 220px;
+      background: radial-gradient(circle, rgba(255,255,255,0.28), transparent 70%);
+      top: -120px;
+      right: -120px;
+      pointer-events: none;
+      mix-blend-mode: screen;
+    }
+    .route-card:hover {
+      transform: translateY(-4px) scale(1.01);
+      box-shadow:
+        0 22px 40px rgba(0,0,0,0.85),
+        0 0 0 1px rgba(255,241,118,0.9);
+      border-color: #ffab00;
+    }
+
+    .route-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+      gap: 4px 8px;
+    }
+    .route-title {
+      font-weight: 700;
+      color: #fffde7;
+      font-size: 1rem;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.9);
+    }
+    .route-meta {
+      font-size: 0.78rem;
+      color: #e3f2fd;
+      opacity: 0.9;
+      text-shadow: 0 1px 6px rgba(0,0,0,0.8);
+    }
+
+    .legs {
+      margin-top: 6px;
+      border-top: 1px dashed rgba(227,242,253,0.7);
+      padding-top: 6px;
+    }
+    .leg {
+      display: grid;
+      grid-template-columns: minmax(0,1.6fr) minmax(0,2.6fr);
+      gap: 4px 10px;
+      padding: 6px 0;
+      border-bottom: 1px dotted rgba(227,242,253,0.6);
+    }
+    .leg:last-child {
+      border-bottom: none;
+    }
+    .leg-main {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #ffecb3;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.9);
+    }
+    .leg-sub {
+      font-size: 0.82rem;
+      color: #e3f2fd;
+      line-height: 1.45;
+      text-shadow: 0 1px 6px rgba(0,0,0,0.8);
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.18);
+      color: #fffde7;
+      border: 1px solid rgba(255,241,118,0.6);
+      box-shadow: 0 0 10px rgba(255,241,118,0.7);
+    }
+    .change-note {
+      font-size: 0.78rem;
+      color: #ffccbc;
+      margin-top: 3px;
+      padding-left: 4px;
+      text-shadow: 0 1px 6px rgba(0,0,0,0.8);
+    }
+
+    @media (max-width: 480px) {
+      header h1 { font-size: 1.6rem; }
+      .container { padding: 16px 14px 18px; border-radius: 18px; }
+      .search-card { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Smart Bus Route Planner</h1>
+    <p>Find how to reach your destination, step by step, with all required bus changes.</p>
+  </header>
+
+  <div class="page-wrap">
+    <div class="container">
+      <div class="container-inner">
+        <!-- Search / Input Section -->
+        <div class="search-card">
+          <div>
+            <label for="source">Source stop / city</label>
+            <input id="source" type="text" placeholder="e.g. Ameerpet" />
+          </div>
+          <div>
+            <label for="destination">Destination stop / city</label>
+            <input id="destination" type="text" placeholder="e.g. KPHB" />
+          </div>
+          <div>
+            <label for="time">Approx. start time</label>
+            <input id="time" type="time" />
+          </div>
+          <div>
+            <button class="btn-primary" id="planBtn">
+              <span class="icon">🚌</span>
+              <span>Plan Trip</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Results Section -->
+        <div class="results" id="resultsArea">
+          <h2>Routes will appear here</h2>
+          <p class="tip">Enter your source and destination to see possible routes with bus changes and details.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const routesData = [
+      {
+        id: 1,
+        name: "Fastest (2 buses)",
+        totalTime: "55 min",
+        totalChanges: 1,
+        legs: [
+          {
+            busNo: "45A",
+            operator: "CityBus",
+            from: "Ameerpet",
+            to: "Punjagutta",
+            start: "09:10",
+            end: "09:25",
+            platform: "Bay 3",
+            notes: "Frequent service every 10 min"
+          },
+          {
+            busNo: "10X",
+            operator: "MetroLink",
+            from: "Punjagutta",
+            to: "KPHB",
+            start: "09:30",
+            end: "10:05",
+            platform: "Bay 1",
+            notes: "Limited stop express bus"
+          }
+        ]
+      },
+      {
+        id: 2,
+        name: "Less walking (3 buses)",
+        totalTime: "1 hr 10 min",
+        totalChanges: 2,
+        legs: [
+          {
+            busNo: "17C",
+            operator: "CityBus",
+            from: "Ameerpet",
+            to: "SR Nagar",
+            start: "09:05",
+            end: "09:20",
+            platform: "Bay 4",
+            notes: "Stops near residential area"
+          },
+          {
+            busNo: "19B",
+            operator: "CityBus",
+            from: "SR Nagar",
+            to: "Erragadda",
+            start: "09:25",
+            end: "09:35",
+            platform: "Bay 2",
+            notes: "Short connector route"
+          },
+          {
+            busNo: "219",
+            operator: "CityBus",
+            from: "Erragadda",
+            to: "KPHB",
+            start: "09:40",
+            end: "10:15",
+            platform: "Bay 5",
+            notes: "Mostly seated, less crowded"
+          }
+        ]
+      },
+      {
+        id: 3,
+        name: "Single long bus",
+        totalTime: "1 hr 5 min",
+        totalChanges: 0,
+        legs: [
+          {
+            busNo: "127K",
+            operator: "CityBus",
+            from: "Ameerpet",
+            to: "KPHB",
+            start: "09:20",
+            end: "10:25",
+            platform: "Bay 6",
+            notes: "Direct route, may be crowded"
+          }
+        ]
+      }
+    ];
+
+    const planBtn = document.getElementById("planBtn");
+    const resultsArea = document.getElementById("resultsArea");
+
+    function renderRoutes(source, destination) {
+      resultsArea.innerHTML = "";
+
+      const title = document.createElement("h2");
+      title.textContent = `Routes from ${source} to ${destination}`;
+      resultsArea.appendChild(title);
+
+      if (!routesData.length) {
+        const noDiv = document.createElement("div");
+        noDiv.className = "no-results";
+        noDiv.textContent = "No routes found for this combination. Try different stops or time.";
+        resultsArea.appendChild(noDiv);
+        return;
+      }
+
+      routesData.forEach(route => {
+        const card = document.createElement("div");
+        card.className = "route-card";
+
+        const header = document.createElement("div");
+        header.className = "route-header";
+
+        const titleSpan = document.createElement("span");
+        titleSpan.className = "route-title";
+        titleSpan.textContent = route.name;
+
+        const metaSpan = document.createElement("span");
+        metaSpan.className = "route-meta";
+        metaSpan.innerHTML =
+          `${route.totalTime} • ${route.legs.length} bus${route.legs.length > 1 ? "es" : ""} • ` +
+          `${route.totalChanges} change${route.totalChanges !== 1 ? "s" : ""}`;
+
+        header.appendChild(titleSpan);
+        header.appendChild(metaSpan);
+        card.appendChild(header);
+
+        const legsDiv = document.createElement("div");
+        legsDiv.className = "legs";
+
+        route.legs.forEach((leg, index) => {
+          const legRow = document.createElement("div");
+          legRow.className = "leg";
+
+          const main = document.createElement("div");
+          main.className = "leg-main";
+          main.innerHTML = `Bus ${leg.busNo} <span class="badge">${leg.operator}</span>`;
+
+          const sub = document.createElement("div");
+          sub.className = "leg-sub";
+          sub.innerHTML = `
+            <strong>${leg.from}</strong> → <strong>${leg.to}</strong><br>
+            ${leg.start} – ${leg.end} • Platform: ${leg.platform}<br>
+            ${leg.notes}
+          `;
+
+          legRow.appendChild(main);
+          legRow.appendChild(sub);
+          legsDiv.appendChild(legRow);
+
+          if (index < route.legs.length - 1) {
+            const change = document.createElement("div");
+            change.className = "change-note";
+            change.textContent = "Change bus at " + leg.to + " for the next leg.";
+            legsDiv.appendChild(change);
+          }
+        });
+
+        card.appendChild(legsDiv);
+        resultsArea.appendChild(card);
+      });
+
+      const tip = document.createElement("p");
+      tip.className = "tip";
+      tip.textContent = "Tip: In a real system, each route would be calculated from live schedules and traffic data.";
+      resultsArea.appendChild(tip);
+    }
+
+    planBtn.addEventListener("click", () => {
+      const source = document.getElementById("source").value.trim() || "Ameerpet";
+      const destination = document.getElementById("destination").value.trim() || "KPHB";
+      renderRoutes(source, destination);
+    });
+  </script>
+</body>
+</html>
